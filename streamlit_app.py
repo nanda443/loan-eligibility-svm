@@ -183,6 +183,7 @@ elif menu == "Data Preparation":
 # -----------------------------------------
 # MODELING
 # -----------------------------------------
+
 elif menu == "Modeling":
     st.title("Modeling dengan SVM")
 
@@ -194,28 +195,49 @@ elif menu == "Modeling":
         # Split data
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-        # Param Grid
-        param_grid = [
-            {'kernel': ['linear'], 'C': [0.1, 1, 10]},
-            {'kernel': ['rbf'], 'C': [0.1, 1, 10], 'gamma': ['scale', 0.1, 1]},
-            {'kernel': ['poly'], 'C': [0.1, 1], 'degree': [2, 3], 'gamma': ['scale']}
-        ]
+        model_path = "svm_model.pkl"
 
-        with st.spinner('Sedang melatih model... Mohon tunggu'):
-            time.sleep(1)
-            grid = GridSearchCV(SVC(), param_grid, cv=3, n_jobs=-1)
-            grid.fit(X_train, y_train)
+        # --- Cek apakah model sudah ada ---
+        if os.path.exists(model_path):
+            st.info("Model sudah ada, memuat model yang tersimpan...")
+            model = joblib.load(model_path)
+            scaler = joblib.load("scaler.pkl")
+            encoder_cols = joblib.load("encoder_cols.pkl")
+            num_cols = joblib.load("num_cols.pkl")
 
-        joblib.dump(grid.best_estimator_, "svm_model.pkl")
-        joblib.dump(st.session_state["scaler"], "scaler.pkl")
-        joblib.dump(st.session_state["encoder_cols"], "encoder_cols.pkl")
-        joblib.dump(st.session_state["num_cols"], "num_cols.pkl")
-        st.success(f"Best Parameters: {grid.best_params_}")
-        st.session_state["model"] = grid
-        st.session_state["X_test"] = X_test
-        st.session_state["y_test"] = y_test
+            st.session_state["model"] = model
+            st.session_state["scaler"] = scaler
+            st.session_state["encoder_cols"] = encoder_cols
+            st.session_state["num_cols"] = num_cols
+            st.session_state["X_test"] = X_test
+            st.session_state["y_test"] = y_test
+
+        else:
+            # Param Grid
+            param_grid = [
+                {'kernel': ['linear'], 'C': [0.1, 1, 10]},
+                {'kernel': ['rbf'], 'C': [0.1, 1, 10], 'gamma': ['scale', 0.1, 1]},
+                {'kernel': ['poly'], 'C': [0.1, 1], 'degree': [2, 3], 'gamma': ['scale']}
+            ]
+
+            with st.spinner('Sedang melatih model... Mohon tunggu'):
+                grid = GridSearchCV(SVC(), param_grid, cv=3, n_jobs=-1)
+                grid.fit(X_train, y_train)
+
+            # Simpan model dan komponen preprocessing
+            joblib.dump(grid.best_estimator_, model_path)
+            joblib.dump(st.session_state["scaler"], "scaler.pkl")
+            joblib.dump(st.session_state["encoder_cols"], "encoder_cols.pkl")
+            joblib.dump(st.session_state["num_cols"], "num_cols.pkl")
+
+            st.success(f"Model berhasil dilatih dan disimpan. Best Parameters: {grid.best_params_}")
+
+            st.session_state["model"] = grid.best_estimator_
+            st.session_state["X_test"] = X_test
+            st.session_state["y_test"] = y_test
     else:
         st.warning("Lakukan Data Preparation terlebih dahulu.")
+
 
 # -----------------------------------------
 # EVALUATION
